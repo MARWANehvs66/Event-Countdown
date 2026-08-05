@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عداد المناسبات</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0f172a">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * { 
+            box-sizing: border-box; 
+            font-family: 'Cairo', sans-serif;
+            transition: all 0.3s ease;
+        }
+
+        body { 
+            margin: 0; 
+            padding: 20px;
+            min-height: 100vh;
+            display: flex; 
+            flex-direction: column; 
+            align-items: center; 
+            color: #f8fafc; 
+            position: relative;
+            overflow-x: hidden;
+            background-color: #0b0f19;
+            user-select: none;
+        }
+
+        #bgCanvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        h1 { 
+            color: #38bdf8; 
+            font-size: 1.8rem; 
+            text-align: center; 
+            font-weight: 800;
+            margin-bottom: 10px;
+            text-shadow: 0 4px 12px rgba(56, 189, 248, 0.4);
+            z-index: 1;
+        }
+
+        #robotCanvas {
+            z-index: 1;
+            margin-bottom: 10px;
+            cursor: pointer;
+        }
+
+        .card { 
+            background: rgba(15, 23, 42, 0.75); 
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            padding: 25px; 
+            border-radius: 20px; 
+            width: 100%; 
+            max-width: 480px; 
+            text-align: center; 
+            margin-bottom: 15px; 
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.6);
+            z-index: 1;
+        }
+
+        label { 
+            display: block; 
+            margin: 12px 0 6px; 
+            font-weight: 700; 
+            font-size: 0.95rem; 
+            text-align: right; 
+            color: #cbd5e1;
+        }
+
+        input[type="datetime-local"], select { 
+            width: 100%; 
+            padding: 12px 15px; 
+            border-radius: 10px; 
+            border: 1px solid #334155; 
+            background: rgba(15, 23, 42, 0.9); 
+            color: #fff; 
+            margin-bottom: 12px; 
+            font-size: 1rem; 
+            outline: none;
+        }
+
+        input[type="datetime-local"]:focus, select:focus {
+            border-color: #38bdf8;
+            box-shadow: 0 0 10px rgba(56, 189, 248, 0.4);
+        }
+
+        .timer-display { 
+            display: flex; 
+            justify-content: space-between; 
+            margin-top: 20px; 
+            gap: 8px;
+        }
+
+        .time-box { 
+            background: rgba(15, 23, 42, 0.85); 
+            padding: 12px 5px; 
+            border-radius: 12px; 
+            width: 23%; 
+            border: 1px solid rgba(56, 189, 248, 0.25); 
+            box-shadow: inset 0 2px 4px rgba(0,0,0,0.4);
+        }
+
+        .time-box span { 
+            display: block; 
+            font-size: 1.6rem; 
+            font-weight: 800; 
+            color: #38bdf8; 
+            line-height: 1.2;
+        }
+
+        .time-box p { 
+            margin: 4px 0 0; 
+            font-size: 0.75rem; 
+            color: #94a3b8; 
+            font-weight: 600;
+        }
+
+        #event-name { 
+            font-size: 1.2rem; 
+            margin-top: 18px; 
+            color: #fb7185; 
+            font-weight: 700; 
+            min-height: 1.8em;
+        }
+
+        .btn-container {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 22px;
+        }
+
+        .btn-rgb {
+            position: relative;
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            width: 100%;
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: #0f172a;
+            z-index: 1;
+            overflow: hidden;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        .btn-rgb::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(#ff0055, #7a00ff, #00e5ff, #00ff66, #ff0055);
+            animation: rotateRGB 3s linear infinite;
+            z-index: -2;
+        }
+
+        .btn-rgb::after {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            background: #0f172a;
+            border-radius: 9px;
+            z-index: -1;
+            transition: background 0.3s ease;
+        }
+
+        .btn-rgb:hover::after {
+            background: #1e293b;
+        }
+
+        .btn-rgb:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 229, 255, 0.4);
+        }
+
+        @keyframes rotateRGB {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* موجة التأثير عند الضغط */
+        .click-ripple {
+            position: fixed;
+            border-radius: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            pointer-events: none;
+            animation: rippleEffect 0.6s cubic-bezier(0.1, 0.8, 0.3, 1) forwards;
+            z-index: 99999;
+        }
+
+        @keyframes rippleEffect {
+            0% {
+                width: 0px;
+                height: 0px;
+                opacity: 1;
+            }
+            100% {
+                width: 180px;
+                height: 180px;
+                opacity: 0;
+            }
+        }
+
+        /* النافذة المنبثقة لاختيار عيد الميلاد */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(8px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .modal-card {
+            background: #0f172a;
+            border: 1px solid #38bdf8;
+            border-radius: 20px;
+            padding: 25px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 10px 30px rgba(0, 229, 255, 0.3);
+            text-align: center;
+        }
+
+        .modal-card h3 {
+            color: #38bdf8;
+            margin-top: 0;
+            margin-bottom: 20px;
+        }
+
+        .picker-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .picker-group select {
+            margin-bottom: 0;
+            text-align: center;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-modal {
+            flex: 1;
+            padding: 10px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-confirm {
+            background: #38bdf8;
+            color: #0f172a;
+        }
+
+        .btn-cancel {
+            background: #334155;
+            color: #fff;
+        }
+
+        /* ===== قائمة الإشعارات والتنبيهات RGB في منتصف الشاشة ===== */
+        .rgb-toast-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(5px);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 20000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .rgb-toast-overlay.show {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .rgb-toast-card {
+            position: relative;
+            background: #0f172a;
+            padding: 25px;
+            border-radius: 18px;
+            max-width: 360px;
+            width: 85%;
+            text-align: center;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+            transform: scale(0.8);
+            transition: transform 0.3s ease;
+        }
+
+        .rgb-toast-overlay.show .rgb-toast-card {
+            transform: scale(1);
+        }
+
+        .rgb-toast-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: conic-gradient(#ff0055, #7a00ff, #00e5ff, #00ff66, #ff0055);
+            animation: rotateRGB 3s linear infinite;
+            z-index: 1;
+        }
+
+        .rgb-toast-card::after {
+            content: '';
+            position: absolute;
+            inset: 3px;
+            background: #0f172a;
+            border-radius: 15px;
+            z-index: 2;
+        }
+
+        .rgb-toast-content {
+            position: relative;
+            z-index: 3;
+            color: #f8fafc;
+            font-size: 1rem;
+            line-height: 1.6;
+            white-space: pre-line;
+        }
+
+        /* زر إغلاق / تم بنفس نمط RGB الجميل */
+        .rgb-toast-btn {
+            position: relative;
+            z-index: 3;
+            margin-top: 18px;
+            padding: 10px 32px;
+            background: linear-gradient(135deg, #38bdf8, #00e5ff);
+            color: #0f172a;
+            border: none;
+            border-radius: 10px;
+            font-weight: 800;
+            cursor: pointer;
+            font-size: 0.95rem;
+            box-shadow: 0 4px 12px rgba(56, 189, 248, 0.4);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .rgb-toast-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0, 229, 255, 0.6);
+        }
+
+        .rgb-toast-btn:active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="bgCanvas"></canvas>
+
+    <h1>عداد المناسبات والتذكيرات</h1>
+
+    <canvas id="robotCanvas" width="220" height="200"></canvas>
+
+    <div class="card">
+        <label for="preset-events">أعياد ومناسبات السنة:</label>
+        <select id="preset-events" onchange="selectPresetEvent()">
+            <option value="">-- اختر المناسبة --</option>
+            <option value="2027-01-01T00:00">رأس السنة الميلادية (1 يناير)</option>
+            <option value="2027-01-07T00:00">عيد الميلاد المجيد (7 يناير)</option>
+            <option value="2027-01-25T00:00">عيد الشرطة وثورة 25 يناير (25 يناير)</option>
+            <option value="2027-03-09T00:00">عيد الفطر المبارك (تقديري)</option>
+            <option value="2027-03-21T00:00">عيد الأم (21 مارس)</option>
+            <option value="2027-04-25T00:00">عيد تحرير سيناء (25 أبريل)</option>
+            <option value="2027-05-01T00:00">عيد العمال (1 مايو)</option>
+            <option value="2027-05-03T00:00">شم النسيم (تقديري)</option>
+            <option value="2027-05-16T00:00">عيد الأضحى المبارك (تقديري)</option>
+            <option value="2027-06-30T00:00">ثورة 30 يونيو (30 يونيو)</option>
+            <option value="2027-07-23T00:00">ثورة 23 يوليو (23 يوليو)</option>
+            <option value="2027-09-15T00:00">المولد النبوي الشريف (تقديري)</option>
+            <option value="2026-10-06T00:00">عيد القوات المسلحة (6 أكتوبر)</option>
+            <option value="custom-birthday">🎂 تحديد تاريخ عيد ميلاد شخصي...</option>
+        </select>
+
+        <label for="custom-date">أو حدد تاريخ خاص بك:</label>
+        <input type="datetime-local" id="custom-date" onchange="startCustomCountdown()">
+
+        <div id="event-name">اختر مناسبة لبدء العد</div>
+
+        <div class="timer-display">
+            <div class="time-box"><span id="days">0</span><p>يوم</p></div>
+            <div class="time-box"><span id="hours">0</span><p>ساعة</p></div>
+            <div class="time-box"><span id="minutes">0</span><p>دقيقة</p></div>
+            <div class="time-box"><span id="seconds">0</span><p>ثانية</p></div>
+        </div>
+
+        <div class="btn-container">
+            <button class="btn-rgb" onclick="requestNotificationPermission()">🔔 تفعيل الإشعارات عند الموعد</button>
+            <button class="btn-rgb" onclick="addToHomeScreen()">📲 إضافة اختصار للشاشة الرئيسية</button>
+        </div>
+    </div>
+
+    <!-- النافذة المنبثقة لاختيار التاريخ -->
+    <div class="modal-overlay" id="bdayModal">
+        <div class="modal-card">
+            <h3>🎂 اختر تاريخ عيد الميلاد</h3>
+            <div class="picker-group">
+                <select id="bday-day"></select>
+                <select id="bday-month"></select>
+                <select id="bday-year"></select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-modal btn-confirm" onclick="confirmBirthday()">تأكيد</button>
+                <button class="btn-modal btn-cancel" onclick="closeBirthdayModal()">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تنبيه RGB في منتصف الشاشة مزودة بزار إغلاق/تم -->
+    <div class="rgb-toast-overlay" id="rgbToastOverlay">
+        <div class="rgb-toast-card">
+            <div class="rgb-toast-content" id="rgbToastMessage"></div>
+            <button class="rgb-toast-btn" onclick="closeRgbToast()">تم 👌</button>
+        </div>
+    </div>
+
+    <script>
+        // ================= 0. إشعار منبثق RGB متطور في منتصف الشاشة =================
+        function showRgbToast(msg) {
+            const overlay = document.getElementById('rgbToastOverlay');
+            document.getElementById('rgbToastMessage').textContent = msg;
+            overlay.classList.add('show');
+        }
+
+        function closeRgbToast() {
+            document.getElementById('rgbToastOverlay').classList.remove('show');
+        }
+
+        // ================= 1. تأثير الضغط على الشاشة (RGB Ripple Effects) =================
+        function createRipple(x, y) {
+            const ripple = document.createElement('div');
+            ripple.className = 'click-ripple';
+            ripple.style.left = `${x}px`;
+            ripple.style.top = `${y}px`;
+            
+            const colors = ['#00e5ff', '#ff0055', '#7a00ff', '#00ff66', '#ffea00'];
+            const randomColor = colors[Math.floor(Math.random() * colors.length)];
+            
+            ripple.style.border = `3px solid ${randomColor}`;
+            ripple.style.boxShadow = `0 0 20px ${randomColor}, inset 0 0 20px ${randomColor}`;
+
+            document.body.appendChild(ripple);
+
+            setTimeout(() => {
+                ripple.remove();
+            }, 600);
+        }
+
+        window.addEventListener('pointerdown', (e) => {
+            createRipple(e.clientX, e.clientY);
+        });
+
+        // ================= 2. إعداد القائمة المنبثقة لاختيار التاريخ =================
+        const daySelect = document.getElementById('bday-day');
+        const monthSelect = document.getElementById('bday-month');
+        const yearSelect = document.getElementById('bday-year');
+
+        for (let d = 1; d <= 31; d++) {
+            const opt = document.createElement('option');
+            opt.value = d < 10 ? '0' + d : d;
+            opt.textContent = d;
+            daySelect.appendChild(opt);
+        }
+
+        const monthNames = ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"];
+        monthNames.forEach((month, index) => {
+            const opt = document.createElement('option');
+            const mVal = index + 1;
+            opt.value = mVal < 10 ? '0' + mVal : mVal;
+            opt.textContent = month;
+            monthSelect.appendChild(opt);
+        });
+
+        for (let y = 1900; y <= 2066; y++) {
+            const opt = document.createElement('option');
+            opt.value = y;
+            opt.textContent = y;
+            if (y === 2000) opt.selected = true;
+            yearSelect.appendChild(opt);
+        }
+
+        function openBirthdayModal() {
+            document.getElementById('bdayModal').classList.add('active');
+        }
+
+        function closeBirthdayModal() {
+            document.getElementById('bdayModal').classList.remove('active');
+            document.getElementById('preset-events').selectedIndex = 0;
+        }
+
+        function confirmBirthday() {
+            const day = daySelect.value;
+            const month = monthSelect.value;
+            const year = yearSelect.value;
+
+            const targetDateStr = `${year}-${month}-${day}T00:00:00`;
+            startCountdown(targetDateStr, `🎂 عيد ميلاد (${day}/${month}/${year})`);
+            document.getElementById('bdayModal').classList.remove('active');
+        }
+
+        // ================= 3. خلفية المضلعات مع خطوط RGB المتحركة =================
+        const bgCanvas = document.getElementById('bgCanvas');
+        const bgCtx = bgCanvas.getContext('2d');
+        let points = [];
+        let hue = 0;
+
+        function resizeBgCanvas() {
+            bgCanvas.width = window.innerWidth;
+            bgCanvas.height = window.innerHeight;
+            initPoints();
+        }
+
+        function initPoints() {
+            points = [];
+            const spacing = 80;
+            const cols = Math.ceil(bgCanvas.width / spacing) + 1;
+            const rows = Math.ceil(bgCanvas.height / spacing) + 1;
+
+            for (let i = 0; i < cols; i++) {
+                for (let j = 0; j < rows; j++) {
+                    points.push({
+                        baseX: i * spacing,
+                        baseY: j * spacing,
+                        x: i * spacing + (Math.random() - 0.5) * 35,
+                        y: j * spacing + (Math.random() - 0.5) * 35,
+                        vx: (Math.random() - 0.5) * 0.4,
+                        vy: (Math.random() - 0.5) * 0.4
+                    });
+                }
+            }
+        }
+
+        function animateBg() {
+            bgCtx.fillStyle = '#0b0f19';
+            bgCtx.fillRect(0, 0, bgCanvas.width, bgCanvas.height);
+
+            hue = (hue + 0.5) % 360;
+            const rgbColor = `hsl(${hue}, 100%, 50%)`;
+
+            points.forEach(p => {
+                p.x += p.vx;
+                p.y += p.vy;
+
+                if (Math.abs(p.x - p.baseX) > 20) p.vx *= -1;
+                if (Math.abs(p.y - p.baseY) > 20) p.vy *= -1;
+            });
+
+            for (let i = 0; i < points.length; i++) {
+                for (let j = i + 1; j < points.length; j++) {
+                    const dist = Math.hypot(points[i].x - points[j].x, points[i].y - points[j].y);
+                    if (dist < 100) {
+                        bgCtx.strokeStyle = rgbColor;
+                        bgCtx.globalAlpha = 1 - dist / 100;
+                        bgCtx.lineWidth = 0.8;
+                        bgCtx.beginPath();
+                        bgCtx.moveTo(points[i].x, points[i].y);
+                        bgCtx.lineTo(points[j].x, points[j].y);
+                        bgCtx.stroke();
+                    }
+                }
+            }
+            bgCtx.globalAlpha = 1.0;
+
+            requestAnimationFrame(animateBg);
+        }
+
+        window.addEventListener('resize', resizeBgCanvas);
+        resizeBgCanvas();
+        animateBg();
+
+        // ================= 4. الروبوت =================
+        const canvas = document.getElementById('robotCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let targetX = canvas.width / 2;
+        let targetY = canvas.height / 2;
+        let legAngle = 0;
+
+        window.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            targetX = e.clientX - rect.left;
+            targetY = e.clientY - rect.top;
+        });
+
+        window.addEventListener('touchstart', updateTouch);
+        window.addEventListener('touchmove', updateTouch);
+
+        function updateTouch(e) {
+            if (e.touches.length > 0) {
+                const rect = canvas.getBoundingClientRect();
+                targetX = e.touches[0].clientX - rect.left;
+                targetY = e.touches[0].clientY - rect.top;
+            }
+        }
+
+        function drawRobot() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(40, 125, 140, 10); 
+            ctx.fillRect(50, 135, 10, 45);  
+            ctx.fillRect(160, 135, 10, 45); 
+            ctx.fillRect(105, 80, 10, 45);  
+
+            legAngle += 0.04;
+            const leftLegSwing = Math.sin(legAngle) * 12;
+            const rightLegSwing = Math.cos(legAngle) * 12;
+
+            ctx.save();
+            ctx.translate(80, 125);
+            ctx.rotate((leftLegSwing * Math.PI) / 180);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(-5, 0, 10, 38);
+            ctx.fillStyle = '#0284c7';
+            ctx.fillRect(-7, 38, 14, 8); 
+            ctx.restore();
+
+            ctx.save();
+            ctx.translate(140, 125);
+            ctx.rotate((rightLegSwing * Math.PI) / 180);
+            ctx.fillStyle = '#38bdf8';
+            ctx.fillRect(-5, 0, 10, 38);
+            ctx.fillStyle = '#0284c7';
+            ctx.fillRect(-7, 38, 14, 8); 
+            ctx.restore();
+
+            ctx.fillStyle = '#0f172a';
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.roundRect(65, 75, 90, 50, 10);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.fillStyle = `hsl(${hue}, 100%, 50%)`;
+            ctx.beginPath();
+            ctx.arc(110, 100, 7, 0, Math.PI * 2);
+            ctx.fill();
+
+            const headCenterX = 110;
+            const headCenterY = 45;
+            const angle = Math.atan2(targetY - headCenterY, targetX - headCenterX);
+            const distance = Math.min(10, Math.hypot(targetX - headCenterX, targetY - headCenterY) / 12);
+            const offsetX = Math.cos(angle) * distance;
+            const offsetY = Math.sin(angle) * distance;
+
+            ctx.fillStyle = '#1e293b';
+            ctx.strokeStyle = '#00e5ff';
+            ctx.beginPath();
+            ctx.roundRect(75 + offsetX * 0.4, 20 + offsetY * 0.4, 70, 48, 12);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.moveTo(110 + offsetX * 0.4, 20 + offsetY * 0.4);
+            ctx.lineTo(110 + offsetX * 0.4, 6 + offsetY * 0.4);
+            ctx.stroke();
+
+            ctx.fillStyle = '#ff0055';
+            ctx.beginPath();
+            ctx.arc(110 + offsetX * 0.4, 4 + offsetY * 0.4, 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = '#0b0f19';
+            ctx.beginPath();
+            ctx.roundRect(83 + offsetX * 0.4, 30 + offsetY * 0.4, 54, 28, 8);
+            ctx.fill();
+
+            ctx.fillStyle = '#00e5ff';
+            ctx.shadowBlur = 8;
+            ctx.shadowColor = '#00e5ff';
+            ctx.beginPath();
+            ctx.arc(97 + offsetX, 44 + offsetY, 5, 0, Math.PI * 2);
+            ctx.arc(123 + offsetX, 44 + offsetY, 5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.shadowBlur = 0; 
+
+            requestAnimationFrame(drawRobot);
+        }
+
+        drawRobot();
+
+        // ================= 5. العداد والإشعارات =================
+        let countdownInterval;
+        let notificationSent = false;
+
+        window.onload = () => {
+            const savedTime = localStorage.getItem('targetTime');
+            const savedTitle = localStorage.getItem('targetTitle');
+            if (savedTime && savedTitle) {
+                startCountdown(savedTime, savedTitle);
+            }
+        };
+
+        function requestNotificationPermission() {
+            if ("Notification" in window) {
+                Notification.requestPermission().then(permission => {
+                    if (permission === "granted") {
+                        showRgbToast("🔔 تم تفعيل الإشعارات بنجاح!");
+                    } else if (permission === "denied") {
+                        showRgbToast("⚠️ تم رفض إذن الإشعارات.");
+                    }
+                });
+            } else {
+                showRgbToast("❌ متصفحك لا يدعم الإشعارات.");
+            }
+        }
+
+        function sendNotification(title) {
+            if ("Notification" in window && Notification.permission === "granted" && !notificationSent) {
+                new Notification("⏰ حان الموعد!", {
+                    body: `وصل موعد: ${title}`,
+                    icon: "https://cdn-icons-png.flaticon.com/512/3602/3602145.png"
+                });
+                notificationSent = true;
+            }
+        }
+
+        function startCountdown(targetTime, title) {
+            clearInterval(countdownInterval);
+            document.getElementById('event-name').textContent = title;
+            notificationSent = false; 
+            
+            localStorage.setItem('targetTime', targetTime);
+            localStorage.setItem('targetTitle', title);
+
+            const updateTimer = () => {
+                const now = new Date().getTime();
+                const distance = new Date(targetTime).getTime() - now;
+
+                if (distance <= 0) {
+                    clearInterval(countdownInterval);
+                    document.getElementById('event-name').textContent = "🎉 وصل الموعد المحدّد!";
+                    document.getElementById('days').textContent = "0";
+                    document.getElementById('hours').textContent = "0";
+                    document.getElementById('minutes').textContent = "0";
+                    document.getElementById('seconds').textContent = "0";
+                    
+                    sendNotification(title);
+                    return;
+                }
+
+                document.getElementById('days').textContent = Math.floor(distance / (1000 * 60 * 60 * 24));
+                document.getElementById('hours').textContent = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                document.getElementById('minutes').textContent = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                document.getElementById('seconds').textContent = Math.floor((distance % (1000 * 60)) / 1000);
+            };
+
+            updateTimer();
+            countdownInterval = setInterval(updateTimer, 1000);
+        }
+
+        function selectPresetEvent() {
+            const select = document.getElementById('preset-events');
+            if (select.value === 'custom-birthday') {
+                openBirthdayModal();
+            } else if (select.value) {
+                document.getElementById('custom-date').value = '';
+                const title = select.options[select.selectedIndex].text;
+                startCountdown(select.value, title);
+            }
+        }
+
+        function startCustomCountdown() {
+            const dateInput = document.getElementById('custom-date').value;
+            if (dateInput) {
+                document.getElementById('preset-events').selectedIndex = 0;
+                startCountdown(dateInput, "الموعد المحدد");
+            }
+        }
+
+        let deferredPrompt;
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+        });
+
+        function addToHomeScreen() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    deferredPrompt = null;
+                });
+            } else {
+                showRgbToast("📲 لإضافة اختصار لشاشة الموبايل:\n1. افتح قائمة المتصفح (الثلاث نقاط بالعلى).\n2. اختر 'إضافة إلى الشاشة الرئيسية' (Add to Home screen).");
+            }
+        }
+    </script>
+</body>
+</html>
